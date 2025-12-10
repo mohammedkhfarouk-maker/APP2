@@ -1,0 +1,540 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <title>نظام الحضور والانصراف - HR Control</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+
+  <!-- Splash Screen -->
+  <div id="splash-screen">
+    <div class="splash-content">
+      <div class="splash-logo">HR CONTROL</div>
+      <div class="splash-title">نظام إدارة الحضور والموظفين</div>
+      <div class="splash-subtitle">
+        حضور وانصراف • إجازات • شكاوى • تواصل • روبوت مساعدة
+      </div>
+      <div class="splash-loader"></div>
+    </div>
+  </div>
+
+  <!-- Auth Container -->
+  <div id="auth-container" class="centered-container hidden">
+    <div class="card auth-card">
+      <h2>تسجيل الدخول</h2>
+      <p class="muted">
+        أدخل كود الموظف أو رقم الهاتف وكلمة المرور للدخول
+      </p>
+      <label>رقم الهاتف / كود الموظف</label>
+      <input id="login-identifier" type="text" placeholder="مثال: EMP001 أو 0100..." />
+      
+      <label>كلمة المرور</label>
+      <input id="login-password" type="password" placeholder="••••••••" />
+      
+      <button id="login-btn" class="primary-btn full-width">دخول</button>
+      <!--<p class="muted small mt">
+        حساب مدير تجريبي:<br>
+        الكود: <b>ADMIN</b> &nbsp; | &nbsp; كلمة المرور: <b>123456</b>
+      </p>-->
+    </div>
+  </div>
+
+  <!-- Main App -->
+  <div id="app-container" class="hidden">
+
+    <!-- Top Bar -->
+    <header class="top-bar">
+      
+      <div class="top-left">
+        <div class="app-logo">HR Control</div>
+        <div class="branch-badge" id="current-branch-badge">الفرع الرئيسي</div>
+      </div>
+      <div class="top-right">
+        <div id="current-user-card" class="user-mini-card">
+          <span id="current-user-name">اسم الموظف</span>
+          <span id="current-user-role" class="tag">المسمى الوظيفي</span>
+        </div>
+        <button id="logout-btn" class="ghost-btn">تسجيل خروج</button>
+      </div>
+  
+    </header>
+    
+
+    <!-- Layout -->
+    <div class="layout">
+      <!-- Sidebar -->
+      <aside class="sidebar">
+        <div class="sidebar-section">
+          <div class="sidebar-title">القائمة</div>
+
+          <button class="sidebar-item active" data-screen="dashboard">الصفحة الرئيسية</button>
+          <button class="sidebar-item" data-screen="attendance">الحضور والانصراف</button>
+          <button class="sidebar-item" data-screen="leaves">الإجازات</button>
+          <button class="sidebar-item" data-screen="complaints">الشكاوى والإضافي</button>
+          <button class="sidebar-item" data-screen="team-chat">تواصل الموظفين</button>
+          <button class="sidebar-item" data-screen="reports">الكشوفات والإفادات</button>
+          <button class="sidebar-item" data-screen="assistant">روبوت المساعدة</button>
+          <button class="sidebar-item" data-screen="groups">الجروبات</button>
+        </div>
+
+        <div class="sidebar-section" id="admin-only-section" style="display:none;">
+          <div class="sidebar-title">إدارة</div>
+          <button class="sidebar-item" data-screen="employees">إدارة الموظفين</button>
+          <button class="sidebar-item" data-screen="admin-complaints">شكاوى وإضافي الموظفين</button>
+          <button class="sidebar-item" data-screen="admin-attendance-month">حضور الشهر للموظفين</button>
+          <button class="sidebar-item" data-screen="settings">إعدادات النظام والروابط</button>
+        </div>
+      </aside>
+      
+
+      <!-- Content -->
+      <main class="content">
+
+        <!-- Dashboard -->
+        <section id="screen-dashboard" class="screen active">
+          <h2>الصفحة الرئيسية</h2>
+
+          <div class="card" id="employee-card">
+            <h3>بيانات الموظف</h3>
+            <div class="emp-card-grid">
+              <div>
+                <p><span class="emp-label">الاسم:</span> <span id="emp-card-name"></span></p>
+                <p><span class="emp-label">المسمى الوظيفي:</span> <span id="emp-card-role"></span></p>
+                <p><span class="emp-label">رقم الموبايل:</span> <span id="emp-card-phone"></span></p>
+              </div>
+              <div>
+                <p><span class="emp-label">الفرع:</span> <span id="emp-card-branch"></span></p>
+                <p><span class="emp-label">معه سيارة:</span> <span id="emp-card-car"></span></p>
+                <p><span class="emp-label">كود الموظف:</span> <span id="emp-card-code"></span></p>
+              </div>
+            </div>
+
+            <button class="primary-btn full-width" id="dashboard-checkin-btn">
+              تسجيل حضور الآن
+            </button>
+
+            <div id="late-counter" class="info-box late-counter" style="display:none;"></div>
+          </div>
+
+          <div class="grid-3 mt">
+            <div class="stat-card">
+              <div class="stat-label">حالة اليوم</div>
+              <div class="stat-value" id="today-attendance-status">لم يتم تسجيل الحضور</div>
+              <div class="stat-sub" id="today-attendance-time">--:--</div>
+            </div>
+            <div class="stat-card">
+              <div class="stat-label">أيام الحضور هذا الشهر</div>
+              <div class="stat-value" id="month-attendance-count">0</div>
+            </div>
+            <div class="stat-card">
+              <div class="stat-label">إجمالي التأخير هذا الشهر (دقيقة)</div>
+              <div class="stat-value" id="month-late-minutes">0</div>
+            </div>
+          </div>
+
+          <div class="card mt">
+            <h3>ملخص الشهر</h3>
+            <p class="muted small">
+              هذا الملخص يوضح عدد الأيام التي حضرتها وعدد ساعات الإضافي المسجلة خلال الشهر الحالي.
+            </p>
+            <div class="grid-2">
+              <div class="stat-card">
+                <div class="stat-label">إجمالي أيام العمل هذا الشهر</div>
+                <div class="stat-value" id="month-work-days">0</div>
+              </div>
+              <div class="stat-card">
+                <div class="stat-label">إجمالي ساعات الإضافي هذا الشهر</div>
+                <div class="stat-value" id="month-overtime-hours">0</div>
+              </div>
+            </div>
+          </div>
+        </section>
+        <div class="mobile-menu">
+  <div class="mobile-menu-grid">
+    <div class="mobile-menu-item" data-screen="dashboard">الرئيسية</div>
+    <div class="mobile-menu-item" data-screen="attendance">الحضور</div>
+    <div class="mobile-menu-item" data-screen="leaves">الإجازات</div>
+    <div class="mobile-menu-item" data-screen="complaints">الشكاوى</div>
+    <div class="mobile-menu-item" data-screen="team-chat">الشات</div>
+    <div class="mobile-menu-item" data-screen="reports">الكشوفات</div>
+    <div class="mobile-menu-item" data-screen="assistant">المساعد</div>
+    <div class="mobile-menu-item" data-screen="groups">الجروبات</div>
+    <div class="mobile-menu-item" data-screen="employees">الموظفين</div>
+    <div class="mobile-menu-item" data-screen="settings">الإعدادات</div>
+  </div>
+</div>
+
+        <!-- Attendance -->
+        <section id="screen-attendance" class="screen">
+          <h2>الحضور والانصراف</h2>
+          <div class="card">
+            <h3>تسجيل بصمة حضور / انصراف</h3>
+            <p class="muted">
+              يتم حفظ البصمة مع الوقت والتاريخ والموقع التقريبي (حسب جهاز الموظف).
+            </p>
+
+            <div class="attendance-actions">
+              <button class="primary-btn" id="btn-check-in">تسجيل حضور</button>
+              <button class="danger-btn" id="btn-check-out">تسجيل انصراف</button>
+            </div>
+
+            <div id="attendance-message" class="info-box"></div>
+          </div>
+
+          <div class="card mt">
+            <h3>سجل الحضور</h3>
+            <table class="data-table">
+              <thead>
+                <tr>
+                  <th>التاريخ</th>
+                  <th>وقت الحضور</th>
+                  <th>وقت الانصراف</th>
+                  <th>دقائق التأخير</th>
+                  <th>الفرع</th>
+                  <th>الموقع</th>
+                </tr>
+              </thead>
+              <tbody id="attendance-table-body"></tbody>
+            </table>
+          </div>
+        </section>
+
+        <!-- Admin: Monthly attendance -->
+        <section id="screen-admin-attendance-month" class="screen">
+          <h2>حضور الشهر للموظفين</h2>
+          <div class="card">
+            <h3>ملخص حضور الشهر الحالي</h3>
+            <p class="muted small">
+              يعرض كل الأيام اللي حضر فيها كل موظف خلال الشهر الحالي، مع أوقات الحضور والانصراف والتأخير.
+            </p>
+            <table class="data-table small">
+              <thead>
+                <tr>
+                  <th>الموظف</th>
+                  <th>التاريخ</th>
+                  <th>الحضور</th>
+                  <th>الانصراف</th>
+                  <th>تأخير (دقيقة)</th>
+                  <th>الفرع</th>
+                  <th>الموقع</th>
+                </tr>
+              </thead>
+              <tbody id="admin-month-attendance-body"></tbody>
+            </table>
+          </div>
+        </section>
+
+        <!-- Leaves -->
+        <section id="screen-leaves" class="screen">
+          <h2>الإجازات</h2>
+          <div class="grid-2">
+            <div class="card">
+              <h3>طلب إجازة</h3>
+              <label>نوع الإجازة</label>
+              <select id="leave-type">
+                <option value="daily">إجازة يومية</option>
+                <option value="monthly">إجازة شهرية</option>
+                <option value="other">أخرى</option>
+              </select>
+
+              <label>من تاريخ</label>
+              <input id="leave-from" type="date" />
+
+              <label>إلى تاريخ</label>
+              <input id="leave-to" type="date" />
+
+              <label>سبب الإجازة</label>
+              <textarea id="leave-reason" rows="3"></textarea>
+
+              <button id="submit-leave" class="primary-btn full-width">إرسال الطلب</button>
+              <div id="leave-message" class="info-box"></div>
+            </div>
+
+            <div class="card">
+              <h3>طلبات الإجازة السابقة</h3>
+              <table class="data-table small">
+                <thead>
+                  <tr>
+                    <th>الفترة</th>
+                    <th>النوع</th>
+                    <th>الحالة</th>
+                  </tr>
+                </thead>
+                <tbody id="leave-table-body"></tbody>
+              </table>
+            </div>
+          </div>
+        </section>
+
+        <!-- Complaints & extra -->
+        <section id="screen-complaints" class="screen">
+          <h2>الشكاوى والإضافي</h2>
+          <div class="grid-2">
+            <div class="card">
+              <h3>تقديم شكوى</h3>
+              <label>عنوان الشكوى</label>
+              <input id="complaint-title" type="text" />
+
+              <label>تفاصيل الشكوى</label>
+              <textarea id="complaint-details" rows="4"></textarea>
+
+              <button id="submit-complaint" class="primary-btn full-width">إرسال الشكوى</button>
+              <div id="complaint-message" class="info-box"></div>
+            </div>
+
+            <div class="card">
+              <h3>إضافة ساعات عمل إضافية</h3>
+              <label>تاريخ اليوم الإضافي</label>
+              <input id="overtime-date" type="date" />
+
+              <label>عدد الساعات</label>
+              <input id="overtime-hours" type="number" min="1" step="1" />
+
+              <label>ملاحظات</label>
+              <textarea id="overtime-notes" rows="3"></textarea>
+
+              <button id="submit-overtime" class="secondary-btn full-width">حفظ الإضافة</button>
+              <div id="overtime-message" class="info-box"></div>
+            </div>
+          </div>
+        </section>
+
+        <!-- Admin complaints & overtime -->
+        <section id="screen-admin-complaints" class="screen">
+          <h2>شكاوى وإضافي الموظفين (للمدير)</h2>
+          <div class="card">
+            <h3>الشكاوى الواردة</h3>
+            <table class="data-table small">
+              <thead>
+                <tr>
+                  <th>الموظف</th>
+                  <th>العنوان</th>
+                  <th>التفاصيل</th>
+                  <th>التاريخ</th>
+                </tr>
+              </thead>
+              <tbody id="admin-complaints-table-body"></tbody>
+            </table>
+          </div>
+
+          <div class="card mt">
+            <h3>ساعات الإضافي المسجلة</h3>
+            <table class="data-table small">
+              <thead>
+                <tr>
+                  <th>الموظف</th>
+                  <th>التاريخ</th>
+                  <th>عدد الساعات</th>
+                  <th>ملاحظات</th>
+                </tr>
+              </thead>
+              <tbody id="admin-overtime-table-body"></tbody>
+            </table>
+          </div>
+        </section>
+
+        <!-- Team Chat -->
+        <section id="screen-team-chat" class="screen">
+          <h2>تواصل الموظفين (جروب داخلي)</h2>
+          <div class="card">
+            <div id="chat-window" class="chat-window"></div>
+            <div class="chat-input-row">
+              <input id="chat-message-input" type="text" placeholder="اكتب رسالة للموظفين..." />
+              <button id="chat-send-btn" class="primary-btn">إرسال</button>
+            </div>
+          </div>
+        </section>
+
+        <!-- Reports & statements -->
+        <section id="screen-reports" class="screen">
+          <h2>الكشوفات والإفادات</h2>
+          <div class="card">
+            <h3>روابط الكشوفات</h3>
+            <p class="muted small">
+              هذه الروابط يحددها المدير فقط من إعدادات النظام، وتظهر للموظفين هنا.
+            </p>
+            <ul id="reports-links-list" class="links-list"></ul>
+          </div>
+
+          <div class="card mt">
+            <h3>روابط الإفادات</h3>
+            <ul id="statements-links-list" class="links-list"></ul>
+          </div>
+        </section>
+
+        <!-- Assistant bot -->
+        <section id="screen-assistant" class="screen">
+          <h2>روبوت المساعدة</h2>
+          <div class="card">
+            <div class="assistant-window" id="assistant-window"></div>
+            <div class="chat-input-row">
+              <input id="assistant-input" type="text" placeholder="اسأل عن أي شيء في النظام..." />
+              <button id="assistant-send-btn" class="secondary-btn">سؤال</button>
+            </div>
+          </div>
+        </section>
+
+        <!-- Groups Screen -->
+        <section id="screen-groups" class="screen">
+          <h2>جروبات فرع الطائف</h2>
+
+          <div class="card">
+            <h3>جروب واتساب</h3>
+            <div class="group-icon-container">
+              <a id="whatsapp-group-link" href="#" target="_blank">
+                <div class="group-icon whatsapp-icon"></div>
+              </a>
+              <div class="group-label">واتساب الطائف</div>
+            </div>
+          </div>
+
+          <div class="card mt">
+            <h3>جروب تيليجرام</h3>
+            <div class="group-icon-container">
+              <a id="telegram-group-link" href="#" target="_blank">
+                <div class="group-icon telegram-icon"></div>
+              </a>
+              <div class="group-label">تيليجرام الطائف</div>
+            </div>
+          </div>
+        </section>
+
+        <!-- Employees management -->
+        <section id="screen-employees" class="screen">
+          <h2>إدارة الموظفين</h2>
+          <div class="grid-2">
+            <div class="card">
+              <h3>إضافة / تعديل موظف</h3>
+              <p class="muted small">
+                هنا تضيف الموظف بكود وباسورد؛ ده المكان اللي تضيف منه يوزرات جديدة.
+              </p>
+
+              <label>اسم الموظف</label>
+              <input id="emp-name" type="text" />
+
+              <label>المهنة</label>
+              <input id="emp-role" type="text" placeholder="فني ميكانيكا، خدمة عملاء..." />
+
+              <label>رقم الموبايل</label>
+              <input id="emp-phone" type="text" />
+
+              <label>هل معه سيارة؟</label>
+              <select id="emp-has-car">
+                <option value="no">لا</option>
+                <option value="yes">نعم</option>
+              </select>
+
+              <label>الفرع</label>
+              <input id="emp-branch" type="text" placeholder="الفرع الرئيسي، الطائف..." />
+
+              <label>كود الموظف (Login User)</label>
+              <input id="emp-code" type="text" placeholder="EMP001" />
+
+              <label>كلمة مرور الدخول</label>
+              <input id="emp-password" type="text" placeholder="123456" />
+
+              <button id="save-employee" class="primary-btn full-width">حفظ الموظف</button>
+              <div id="employee-form-message" class="info-box"></div>
+            </div>
+
+            <div class="card">
+              <h3>قائمة الموظفين</h3>
+              <table class="data-table small">
+                <thead>
+                  <tr>
+                    <th>الاسم</th>
+                    <th>المهنة</th>
+                    <th>الهاتف</th>
+                    <th>سيارة</th>
+                    <th>الفرع</th>
+                    <th>كود</th>
+                    <th>إجراءات</th>
+                  </tr>
+                </thead>
+                <tbody id="employees-table-body"></tbody>
+              </table>
+            </div>
+          </div>
+        </section>
+
+        <!-- Settings -->
+        <section id="screen-settings" class="screen">
+          <h2>إعدادات النظام والروابط</h2>
+
+          <div class="card">
+            <h3>مواعيد العمل والخصم</h3>
+            <div class="grid-3">
+              <div>
+                <label>بداية الدوام</label>
+                <input id="work-start" type="time" value="08:30" />
+              </div>
+              <div>
+                <label>نهاية الدوام</label>
+                <input id="work-end" type="time" value="16:30" />
+              </div>
+              <div>
+                <label>فترة السماح (دقيقة)</label>
+                <input id="grace-minutes" type="number" value="15" />
+              </div>
+            </div>
+            <button id="save-settings" class="primary-btn">حفظ الإعدادات</button>
+            <div id="settings-message" class="info-box"></div>
+          </div>
+
+          <div class="card mt">
+            <h3>روابط الكشوفات والإفادات + واتساب + بوت</h3>
+            <p class="muted small">
+              هذه الروابط لا يمكن إضافتها أو تعديلها إلا من خلال المدير فقط.
+            </p>
+
+            <h4 style="margin-top:10px;margin-bottom:6px;">روابط الكشوفات</h4>
+            <div id="reports-links-admin"></div>
+
+            <div class="link-add-row">
+              <input id="new-report-link-label" type="text" placeholder="اسم الكشف" />
+              <input id="new-report-link-url" type="text" placeholder="رابط الكشف" />
+              <button id="add-report-link-btn" class="secondary-btn">إضافة كشف</button>
+            </div>
+
+            <h4 style="margin-top:14px;margin-bottom:6px;">روابط الإفادات</h4>
+            <div id="statements-links-admin"></div>
+
+            <div class="link-add-row">
+              <input id="new-statement-link-label" type="text" placeholder="اسم الإفادة" />
+              <input id="new-statement-link-url" type="text" placeholder="رابط الإفادة" />
+              <button id="add-statement-link-btn" class="secondary-btn">إضافة إفادة</button>
+            </div>
+
+            <h4 style="margin-top:14px;margin-bottom:6px;">روابط واتساب وبوت تيليجرام (خاصة)</h4>
+            <div id="special-links-admin"></div>
+
+            <div class="link-add-row">
+              <input id="new-special-link-label" type="text" placeholder="اسم الرابط" />
+              <input id="new-special-link-url" type="text" placeholder="رابط واتساب أو بوت" />
+              <button id="add-special-link-btn" class="secondary-btn">إضافة رابط خاص</button>
+            </div>
+
+            <h3 class="mt">روابط الجروبات (فرع الطائف)</h3>
+
+            <label>رابط واتساب</label>
+            <input id="group-whatsapp-input" type="text" placeholder="رابط جروب واتساب" />
+
+            <label>رابط تيليجرام</label>
+            <input id="group-telegram-input" type="text" placeholder="رابط جروب تيليجرام" />
+
+            <button id="save-groups-links" class="primary-btn mt">حفظ روابط الجروبات</button>
+            <div id="groups-links-message" class="info-box"></div>
+
+            <div id="links-message" class="info-box"></div>
+          </div>
+        </section>
+
+      </main>
+    </div>
+  </div>
+
+  <script src="app.js"></script>
+</body>
+</html>
